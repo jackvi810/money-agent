@@ -6,15 +6,45 @@
   <title>Money Agent</title>
   <style>
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #fafaf9; color: #1c1917; }
-    main { text-align: center; padding: 24px; }
-    h1 { font-size: 2.4rem; margin: 0 0 8px; }
-    p { margin: 0; color: #78716c; }
+    main { text-align: center; padding: 24px; width: min(320px, 100%); }
+    h1 { font-size: 2rem; margin: 0 0 8px; }
+    p { margin: 0 0 16px; color: #78716c; }
+    input, button { width: 100%; box-sizing: border-box; font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid #d6d3d1; }
+    input { text-align: center; letter-spacing: .4em; font-size: 1.4rem; margin-bottom: 10px; }
+    button { background: #1c1917; color: #fff; border-color: #1c1917; cursor: pointer; }
+    button.link { background: none; color: #78716c; border: 0; margin-top: 12px; }
+    .err { color: #b91c1c; min-height: 1.4em; margin: 6px 0 0; }
+    [hidden] { display: none; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Xin chào, Money Agent</h1>
-    <p>Trang đầu tiên đã chạy trên mạng.</p>
+    <section id="login" hidden>
+      <h1>Money Agent</h1>
+      <p>Nhập mã PIN để vào</p>
+      <form id="form">
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" aria-label="Mã PIN" required>
+        <button type="submit">Vào</button>
+        <p class="err" id="err" role="alert"></p>
+      </form>
+    </section>
+    <section id="home" hidden>
+      <h1>Xin chào, Money Agent</h1>
+      <p>Bạn đã vào khu vực riêng tư.</p>
+      <button class="link" id="logout" type="button">Đăng xuất</button>
+    </section>
   </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const show = (authed) => { $("login").hidden = authed; $("home").hidden = !authed; if (!authed) $("pin").focus(); };
+    const api = (path, body) => fetch(path, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+    api("/api/session").then((d) => show(d.authenticated));
+    $("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const d = await api("/api/login", { pin: $("pin").value });
+      if (d.ok) { $("pin").value = ""; $("err").textContent = ""; show(true); } else { $("err").textContent = d.error; $("pin").select(); }
+    });
+    $("logout").addEventListener("click", async () => { await api("/api/logout", {}); show(false); });
+  </script>
 </body>
 </html>
